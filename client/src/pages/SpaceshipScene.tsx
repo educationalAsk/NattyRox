@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useAnimation, useMotionValue } from "framer-motion";
+import { motion, useMotionValue } from "framer-motion";
+import { ArrowUp, ArrowLeft, ArrowRight, MousePointer2 } from "lucide-react";
 
 export default function SpaceshipScene() {
   // Dimensions of the viewport
@@ -24,15 +25,20 @@ export default function SpaceshipScene() {
   return (
     <div 
       ref={containerRef} 
-      className="relative w-screen h-screen bg-background overflow-hidden flex items-center justify-center"
+      className="relative w-screen h-screen bg-background overflow-hidden flex items-center justify-center touch-none"
     >
       <StarField count={100} dimensions={dimensions} />
       <Spaceship bounds={dimensions} />
       
-      <div className="absolute bottom-8 left-8 text-muted-foreground/50 text-sm pointer-events-none select-none">
+      {/* UI Overlay */}
+      <div className="absolute top-8 left-8 text-muted-foreground/50 text-sm pointer-events-none select-none">
         <h1 className="text-2xl font-bold text-primary/80 mb-1">V-WING</h1>
-        <p>VECTOR: [AUTONOMOUS]</p>
+        <p>VECTOR: [MANUAL]</p>
         <p>STATUS: ENGAGED</p>
+        <div className="mt-4 text-xs opacity-70">
+          <p>CONTROLS:</p>
+          <p>ARROW KEYS / ON-SCREEN</p>
+        </div>
       </div>
     </div>
   );
@@ -50,7 +56,7 @@ function StarField({ count, dimensions }: { count: number, dimensions: { width: 
   }));
 
   return (
-    <div className="absolute inset-0 z-0">
+    <div className="absolute inset-0 z-0 pointer-events-none">
       {stars.map((star) => (
         <motion.div
           key={star.id}
@@ -77,153 +83,240 @@ function StarField({ count, dimensions }: { count: number, dimensions: { width: 
 }
 
 function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
-  const controls = useAnimation();
+  // Physics state (using refs for loop without re-renders)
+  const physics = useRef({
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    rotation: 0, // Degrees. 0 = Pointing Down (SVG default)
+    thrusting: false,
+    rotatingLeft: false,
+    rotatingRight: false
+  });
   
+  // Motion values for direct DOM manipulation
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const rotate = useMotionValue(0);
+  
+  // Initialize position to center
   useEffect(() => {
-    if (bounds.width === 0 || bounds.height === 0) return;
+    if (bounds.width > 0 && bounds.height > 0 && physics.current.x === 0) {
+      physics.current.x = bounds.width / 2;
+      physics.current.y = bounds.height / 2;
+    }
+  }, [bounds]);
 
-    const animateShip = async () => {
-      // Define a path or random movement
-      // Let's make it fly across the screen diagonally first
-      
-      while (true) {
-        // Random start point on the edge
-        const side = Math.floor(Math.random() * 4); // 0: top, 1: right, 2: bottom, 3: left
-        let startX, startY, endX, endY;
-        const padding = 100;
-
-        switch (side) {
-          case 0: // Top
-            startX = Math.random() * bounds.width;
-            startY = -padding;
-            endX = Math.random() * bounds.width;
-            endY = bounds.height + padding;
-            break;
-          case 1: // Right
-            startX = bounds.width + padding;
-            startY = Math.random() * bounds.height;
-            endX = -padding;
-            endY = Math.random() * bounds.height;
-            break;
-          case 2: // Bottom
-            startX = Math.random() * bounds.width;
-            startY = bounds.height + padding;
-            endX = Math.random() * bounds.width;
-            endY = -padding;
-            break;
-          case 3: // Left
-            startX = -padding;
-            startY = Math.random() * bounds.height;
-            endX = bounds.width + padding;
-            endY = Math.random() * bounds.height;
-            break;
-        }
-
-        // Calculate angle
-        // The V shape: Point is at the bottom (positive Y relative to SVG center).
-        // If we want the point to lead, we need to rotate it so the point faces the velocity vector.
-        // dx, dy is the movement vector.
-        const dx = endX! - startX!;
-        const dy = endY! - startY!;
-        
-        // At 0 rotation, the V points DOWN (positive Y).
-        // Angle of movement vector: Math.atan2(dy, dx)
-        // atan2(0, 1) = 0 (Right).
-        // atan2(1, 0) = PI/2 (Down).
-        // So if we move Down, angle is 90 deg. The ship points Down at 0 deg.
-        // So Rotation = angle - 90 deg.
-        
-        const angleRad = Math.atan2(dy, dx);
-        const angleDeg = (angleRad * 180) / Math.PI;
-        
-        // Correction: 
-        // SVG: V shape points DOWN.
-        // If moving DOWN (90deg), we want 0 rotation.
-        // If moving RIGHT (0deg), we want -90 rotation.
-        // If moving UP (-90deg), we want 180 rotation.
-        // Formula: Rotation = angleDeg - 90.
-        const rotation = angleDeg - 90;
-
-        // Reset to start
-        await controls.set({ 
-          x: startX, 
-          y: startY, 
-          rotate: rotation,
-          opacity: 0,
-          scale: 0.5
-        });
-
-        // Appear
-        await controls.start({
-          opacity: 1,
-          scale: 1,
-          transition: { duration: 0.5 }
-        });
-
-        // Fly
-        await controls.start({
-          x: endX,
-          y: endY,
-          transition: { 
-            duration: Math.random() * 2 + 3, // 3-5 seconds
-            ease: "linear"
-          }
-        });
-        
-        // Loop delay
-        await new Promise(r => setTimeout(r, 500));
+  // Input handling
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      switch (e.key) {
+        case "ArrowLeft": physics.current.rotatingLeft = true; break;
+        case "ArrowRight": physics.current.rotatingRight = true; break;
+        case "ArrowUp": 
+        case " ": // Space
+          physics.current.thrusting = true; break;
       }
     };
 
-    animateShip();
-  }, [bounds, controls]);
+    const handleKeyUp = (e: KeyboardEvent) => {
+      switch (e.key) {
+        case "ArrowLeft": physics.current.rotatingLeft = false; break;
+        case "ArrowRight": physics.current.rotatingRight = false; break;
+        case "ArrowUp": 
+        case " ":
+          physics.current.thrusting = false; break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, []);
+
+  // Visual thrust state for React render (engine glow)
+  const [isThrusting, setIsThrusting] = useState(false);
+
+  // Physics Loop
+  useEffect(() => {
+    let animationFrameId: number;
+    
+    const update = () => {
+      const p = physics.current;
+      
+      // Constants
+      const ROTATION_SPEED = 4;
+      const THRUST_POWER = 0.15;
+      const FRICTION = 0.98;
+      
+      // Update Rotation
+      if (p.rotatingLeft) p.rotation -= ROTATION_SPEED;
+      if (p.rotatingRight) p.rotation += ROTATION_SPEED;
+      
+      // Update Thrust
+      if (p.thrusting) {
+        // Convert rotation to radians. 
+        // SVG points DOWN at 0 rotation.
+        // So 0 deg = (0, 1) vector. 
+        // Math: angle 0 is (1, 0). 
+        // So we need to shift by 90 deg (PI/2).
+        const rad = (p.rotation - 90) * (Math.PI / 180);
+        
+        // Wait, standard math:
+        // 0 deg = Right. 90 deg = Down.
+        // My SVG points Down. So at 0 rotation, it points Down (90 deg).
+        // So vector angle = rotation + 90.
+        const angleRad = (p.rotation + 90) * (Math.PI / 180);
+        
+        p.vx += Math.cos(angleRad) * THRUST_POWER;
+        p.vy += Math.sin(angleRad) * THRUST_POWER;
+      }
+      
+      // Apply Friction
+      p.vx *= FRICTION;
+      p.vy *= FRICTION;
+      
+      // Update Position
+      p.x += p.vx;
+      p.y += p.vy;
+      
+      // Screen Wrapping
+      if (bounds.width > 0) {
+        if (p.x < -50) p.x = bounds.width + 50;
+        if (p.x > bounds.width + 50) p.x = -50;
+        if (p.y < -50) p.y = bounds.height + 50;
+        if (p.y > bounds.height + 50) p.y = -50;
+      }
+
+      // Sync visual state
+      x.set(p.x - 32); // Center anchor (64px width / 2)
+      y.set(p.y - 32);
+      rotate.set(p.rotation);
+      
+      // Sync React state for engine glow (with debounce/check to avoid too many renders)
+      if (p.thrusting !== isThrusting) {
+         // This causes re-renders every frame if I'm not careful, but only changes on state change.
+         // Since isThrusting is in dependency array of this effect, it would restart loop.
+         // We need to decouple the loop from the state update.
+         // Actually, let's just use a ref for the visual component too or use MotionValue for opacity.
+      }
+      
+      animationFrameId = requestAnimationFrame(update);
+    };
+
+    animationFrameId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [bounds, isThrusting, x, y, rotate]); // Re-run if bounds change
+
+  // Separate effect for syncing thrust state to React for the glow UI
+  // This is a bit "poll-y" but better than breaking the physics loop
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (physics.current.thrusting !== isThrusting) {
+        setIsThrusting(physics.current.thrusting);
+      }
+    }, 100);
+    return () => clearInterval(interval);
+  }, [isThrusting]);
+
+  // Touch handlers
+  const startThrust = () => { physics.current.thrusting = true; };
+  const endThrust = () => { physics.current.thrusting = false; };
+  const startLeft = () => { physics.current.rotatingLeft = true; };
+  const endLeft = () => { physics.current.rotatingLeft = false; };
+  const startRight = () => { physics.current.rotatingRight = true; };
+  const endRight = () => { physics.current.rotatingRight = false; };
 
   return (
-    <motion.div
-      className="absolute z-10 w-16 h-16 pointer-events-none drop-shadow-[0_0_15px_rgba(34,211,238,0.8)]"
-      animate={controls}
-      initial={{ opacity: 0 }}
-    >
-      {/* The Spaceship V Shape */}
-      {/* Default orientation: Pointing DOWN */}
-      <svg 
-        viewBox="0 0 100 100" 
-        fill="none" 
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full text-primary"
+    <>
+      <motion.div
+        className="absolute z-10 w-16 h-16 pointer-events-none"
+        style={{ x, y, rotate }}
       >
-        {/* Main V Body */}
-        <path 
-          d="M 20 20 L 50 90 L 80 20 L 50 40 L 20 20 Z" 
-          fill="currentColor"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-        
-        {/* Engine Glow / Exhaust */}
-        <motion.path
-          d="M 40 30 L 50 10 L 60 30"
-          stroke="rgba(255,255,255,0.5)"
-          strokeWidth="2"
-          initial={{ opacity: 0.5 }}
-          animate={{ opacity: [0.4, 0.8, 0.4] }}
-          transition={{ duration: 0.2, repeat: Infinity }}
-        />
-        
-        {/* Cockpit detail */}
-        <circle cx="50" cy="50" r="3" fill="black" fillOpacity="0.5" />
-      </svg>
-      
-      {/* Trailing effect */}
-      <motion.div 
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-1 h-20 bg-gradient-to-t from-primary/0 to-primary/50 blur-sm origin-bottom"
-        style={{ top: '-60px' }} // Behind the engine (which is at the top of the V in local coords? No, V points down.)
-        // Wait, if V points DOWN (50, 90 is tip), then engines are at top (20,20 and 80,20).
-        // Actually, the "hollow" part is at the top.
-        // My path: 20,20 -> 50,90 -> 80,20 -> 50,40 -> 20,20.
-        // Yes, 50,90 is the TIP. 20,20 and 80,20 are the wings.
-        // Engines would be at the back (top).
-      />
-    </motion.div>
+        <div className="relative w-full h-full drop-shadow-[0_0_15px_rgba(34,211,238,0.8)]">
+             {/* The Spaceship V Shape */}
+          <svg 
+            viewBox="0 0 100 100" 
+            fill="none" 
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-full h-full text-primary"
+          >
+            {/* Main V Body */}
+            <path 
+              d="M 20 20 L 50 90 L 80 20 L 50 40 L 20 20 Z" 
+              fill="currentColor"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            
+            {/* Engine Glow / Exhaust */}
+            <motion.path
+              d="M 40 30 L 50 10 L 60 30"
+              stroke="rgba(255,255,255,0.8)"
+              strokeWidth="3"
+              animate={{ 
+                opacity: isThrusting ? [0.6, 1, 0.6] : 0,
+                pathLength: isThrusting ? 1 : 0
+              }}
+              transition={{ duration: 0.1, repeat: isThrusting ? Infinity : 0 }}
+            />
+            
+            {/* Cockpit detail */}
+            <circle cx="50" cy="50" r="3" fill="black" fillOpacity="0.5" />
+          </svg>
+          
+          {/* Trailing effect (only when thrusting) */}
+          <motion.div 
+            className="absolute top-0 left-1/2 -translate-x-1/2 w-1 bg-gradient-to-t from-primary/0 to-primary/80 blur-sm origin-bottom"
+            style={{ 
+              top: '-40px',
+              height: '60px'
+            }}
+            animate={{ 
+              opacity: isThrusting ? 0.8 : 0,
+              scaleY: isThrusting ? [1, 1.5, 1] : 0.5 
+            }}
+            transition={{ duration: 0.1 }}
+          />
+        </div>
+      </motion.div>
+
+      {/* On-screen Controls */}
+      <div className="absolute bottom-8 right-8 flex gap-4 z-50">
+        <div className="flex gap-2">
+            <button 
+                className="w-16 h-16 rounded-full bg-secondary/80 border border-primary/20 backdrop-blur-sm flex items-center justify-center active:bg-primary/20 active:border-primary active:scale-95 transition-all"
+                onPointerDown={startLeft}
+                onPointerUp={endLeft}
+                onPointerLeave={endLeft}
+            >
+                <ArrowLeft className="w-6 h-6 text-primary" />
+            </button>
+            <button 
+                className="w-16 h-16 rounded-full bg-secondary/80 border border-primary/20 backdrop-blur-sm flex items-center justify-center active:bg-primary/20 active:border-primary active:scale-95 transition-all"
+                onPointerDown={startRight}
+                onPointerUp={endRight}
+                onPointerLeave={endRight}
+            >
+                <ArrowRight className="w-6 h-6 text-primary" />
+            </button>
+        </div>
+        <button 
+            className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary/50 backdrop-blur-sm flex items-center justify-center active:bg-primary/30 active:scale-95 transition-all ml-4"
+            onPointerDown={startThrust}
+            onPointerUp={endThrust}
+            onPointerLeave={endThrust}
+        >
+            <div className="flex flex-col items-center">
+                <ArrowUp className="w-8 h-8 text-primary mb-1" />
+                <span className="text-[10px] font-bold text-primary tracking-widest">THRUST</span>
+            </div>
+        </button>
+      </div>
+    </>
   );
 }
