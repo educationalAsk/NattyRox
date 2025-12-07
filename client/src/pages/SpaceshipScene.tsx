@@ -195,8 +195,8 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       const LEFT_BOUNDARY_OFFSET = 92;
       // User requested right boundary to be reduced by 46px
       const RIGHT_BOUNDARY_REDUCTION = 46;
-      // User requested top boundary to be extended by 92px
-      const TOP_BOUNDARY_OFFSET = 92;
+      // User requested top boundary to be extended by 92px + 184px (total 276px)
+      const TOP_BOUNDARY_OFFSET = 276;
 
       const rightLimit = bounds.width + WRAP_THRESHOLD - RIGHT_BOUNDARY_REDUCTION;
       const leftLimit = -(WRAP_THRESHOLD + LEFT_BOUNDARY_OFFSET);
