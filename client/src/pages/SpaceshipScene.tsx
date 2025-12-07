@@ -94,6 +94,7 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
     vy: 0,
     rotation: 0, // Degrees. 0 = Pointing Down (SVG default)
     thrusting: false,
+    boosting: false,
     rotatingLeft: false,
     rotatingRight: false
   });
@@ -120,6 +121,8 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
         case "ArrowUp": 
         case " ": // Space
           physics.current.thrusting = true; break;
+        case "Shift":
+          physics.current.boosting = true; break;
       }
     };
 
@@ -130,6 +133,8 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
         case "ArrowUp": 
         case " ":
           physics.current.thrusting = false; break;
+        case "Shift":
+          physics.current.boosting = false; break;
       }
     };
 
@@ -143,6 +148,7 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
 
   // Visual thrust state for React render (engine glow)
   const [isThrusting, setIsThrusting] = useState(false);
+  const [isBoosting, setIsBoosting] = useState(false);
 
   // Physics Loop
   useEffect(() => {
@@ -162,6 +168,10 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       
       // Update Thrust
       if (p.thrusting) {
+        // Boost multiplier (2x thrust when boost is active)
+        const boostMultiplier = p.boosting ? 2 : 1;
+        const currentThrust = THRUST_POWER * boostMultiplier;
+
         // Convert rotation to radians. 
         // SVG points DOWN at 0 rotation.
         // So 0 deg = (0, 1) vector. 
@@ -175,8 +185,8 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
         // So vector angle = rotation + 90.
         const angleRad = (p.rotation + 90) * (Math.PI / 180);
         
-        p.vx += Math.cos(angleRad) * THRUST_POWER;
-        p.vy += Math.sin(angleRad) * THRUST_POWER;
+        p.vx += Math.cos(angleRad) * currentThrust;
+        p.vy += Math.sin(angleRad) * currentThrust;
       }
       
       // Apply Friction
@@ -237,13 +247,18 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       if (physics.current.thrusting !== isThrusting) {
         setIsThrusting(physics.current.thrusting);
       }
+      if (physics.current.boosting !== isBoosting) {
+        setIsBoosting(physics.current.boosting);
+      }
     }, 100);
     return () => clearInterval(interval);
-  }, [isThrusting]);
+  }, [isThrusting, isBoosting]);
 
   // Touch handlers
   const startThrust = () => { physics.current.thrusting = true; };
   const endThrust = () => { physics.current.thrusting = false; };
+  const startBoost = () => { physics.current.boosting = true; physics.current.thrusting = true; }; // Auto-thrust on boost button
+  const endBoost = () => { physics.current.boosting = false; physics.current.thrusting = false; };
   const startLeft = () => { physics.current.rotatingLeft = true; };
   const endLeft = () => { physics.current.rotatingLeft = false; };
   const startRight = () => { physics.current.rotatingRight = true; };
@@ -289,14 +304,14 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
           
           {/* Trailing effect (only when thrusting) */}
           <motion.div 
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-1 bg-gradient-to-t from-primary/0 to-primary/80 blur-sm origin-bottom"
+            className={`absolute top-0 left-1/2 -translate-x-1/2 w-1 bg-gradient-to-t ${isBoosting ? 'from-orange-500/0 to-orange-500/80' : 'from-primary/0 to-primary/80'} blur-sm origin-bottom`}
             style={{ 
               top: '-40px',
               height: '60px'
             }}
             animate={{ 
               opacity: isThrusting ? 0.8 : 0,
-              scaleY: isThrusting ? [1, 1.5, 1] : 0.5 
+              scaleY: isThrusting ? (isBoosting ? [1.5, 2.5, 1.5] : [1, 1.5, 1]) : 0.5 
             }}
             transition={{ duration: 0.1 }}
           />
@@ -304,7 +319,7 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       </motion.div>
 
       {/* On-screen Controls */}
-      <div className="absolute bottom-8 right-8 flex gap-4 z-50">
+      <div className="absolute bottom-8 right-8 flex gap-4 z-50 items-end">
         <div className="flex gap-2">
             <button 
                 className="w-16 h-16 rounded-full bg-secondary/80 border border-primary/20 backdrop-blur-sm flex items-center justify-center active:bg-primary/20 active:border-primary active:scale-95 transition-all"
@@ -323,17 +338,29 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
                 <ArrowRight className="w-6 h-6 text-primary" />
             </button>
         </div>
-        <button 
-            className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary/50 backdrop-blur-sm flex items-center justify-center active:bg-primary/30 active:scale-95 transition-all ml-4"
-            onPointerDown={startThrust}
-            onPointerUp={endThrust}
-            onPointerLeave={endThrust}
-        >
-            <div className="flex flex-col items-center">
-                <ArrowUp className="w-8 h-8 text-primary mb-1" />
-                <span className="text-[10px] font-bold text-primary tracking-widest">THRUST</span>
-            </div>
-        </button>
+        
+        <div className="flex flex-col gap-2">
+            <button 
+                className={`w-14 h-14 rounded-full border border-orange-500/50 backdrop-blur-sm flex items-center justify-center active:scale-95 transition-all ${isBoosting ? 'bg-orange-500/30 shadow-[0_0_15px_rgba(249,115,22,0.5)]' : 'bg-secondary/80'}`}
+                onPointerDown={startBoost}
+                onPointerUp={endBoost}
+                onPointerLeave={endBoost}
+            >
+                <span className="text-[10px] font-bold text-orange-500 tracking-widest">2X</span>
+            </button>
+            
+            <button 
+                className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary/50 backdrop-blur-sm flex items-center justify-center active:bg-primary/30 active:scale-95 transition-all"
+                onPointerDown={startThrust}
+                onPointerUp={endThrust}
+                onPointerLeave={endThrust}
+            >
+                <div className="flex flex-col items-center">
+                    <ArrowUp className="w-8 h-8 text-primary mb-1" />
+                    <span className="text-[10px] font-bold text-primary tracking-widest">THRUST</span>
+                </div>
+            </button>
+        </div>
       </div>
     </>
   );
