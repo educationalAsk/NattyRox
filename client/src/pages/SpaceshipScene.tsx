@@ -185,12 +185,14 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       p.y += p.vy;
       
       // Screen Wrapping
-      const BUFFER = 100;
+      // Use the ship's diagonal radius to ensure it's fully off-screen before wrapping
+      // Ship is 64x64 (w-16), radius 32. Diagonal radius ~46px.
+      const WRAP_THRESHOLD = 46; 
       if (bounds.width > 0) {
-        if (p.x < -BUFFER) p.x = bounds.width + BUFFER;
-        if (p.x > bounds.width + BUFFER) p.x = -BUFFER;
-        if (p.y < -BUFFER) p.y = bounds.height + BUFFER;
-        if (p.y > bounds.height + BUFFER) p.y = -BUFFER;
+        if (p.x < -WRAP_THRESHOLD) p.x = bounds.width + WRAP_THRESHOLD;
+        if (p.x > bounds.width + WRAP_THRESHOLD) p.x = -WRAP_THRESHOLD;
+        if (p.y < -WRAP_THRESHOLD) p.y = bounds.height + WRAP_THRESHOLD;
+        if (p.y > bounds.height + WRAP_THRESHOLD) p.y = -WRAP_THRESHOLD;
       }
 
       // Sync visual state
