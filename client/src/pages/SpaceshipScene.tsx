@@ -185,11 +185,12 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       p.y += p.vy;
       
       // Screen Wrapping
+      const BUFFER = 100;
       if (bounds.width > 0) {
-        if (p.x < -50) p.x = bounds.width + 50;
-        if (p.x > bounds.width + 50) p.x = -50;
-        if (p.y < -50) p.y = bounds.height + 50;
-        if (p.y > bounds.height + 50) p.y = -50;
+        if (p.x < -BUFFER) p.x = bounds.width + BUFFER;
+        if (p.x > bounds.width + BUFFER) p.x = -BUFFER;
+        if (p.y < -BUFFER) p.y = bounds.height + BUFFER;
+        if (p.y > bounds.height + BUFFER) p.y = -BUFFER;
       }
 
       // Sync visual state
