@@ -27,6 +27,9 @@ export default function SpaceshipScene() {
       ref={containerRef} 
       className="relative w-screen h-screen bg-background overflow-hidden flex items-center justify-center touch-none"
     >
+      {/* Visible Boundary - Complementary to Cyan (Primary) is Red/Orange */}
+      <div className="absolute inset-0 border-[5px] border-[hsl(0,100%,60%)] pointer-events-none z-20 opacity-50 shadow-[inset_0_0_20px_rgba(255,0,0,0.2)]" />
+
       <StarField count={100} dimensions={dimensions} />
       <Spaceship bounds={dimensions} />
       
