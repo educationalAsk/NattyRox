@@ -191,9 +191,12 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       // Use the ship's diagonal radius to ensure it's fully off-screen before wrapping
       // Ship is 64x64 (w-16), radius 32. Diagonal radius ~46px.
       const WRAP_THRESHOLD = 46; 
+      // User requested left boundary to be extended by 92px
+      const LEFT_BOUNDARY_OFFSET = 92;
+
       if (bounds.width > 0) {
-        if (p.x < -WRAP_THRESHOLD) p.x = bounds.width + WRAP_THRESHOLD;
-        if (p.x > bounds.width + WRAP_THRESHOLD) p.x = -WRAP_THRESHOLD;
+        if (p.x < -(WRAP_THRESHOLD + LEFT_BOUNDARY_OFFSET)) p.x = bounds.width + WRAP_THRESHOLD;
+        if (p.x > bounds.width + WRAP_THRESHOLD) p.x = -(WRAP_THRESHOLD + LEFT_BOUNDARY_OFFSET);
         if (p.y < -WRAP_THRESHOLD) p.y = bounds.height + WRAP_THRESHOLD;
         if (p.y > bounds.height + WRAP_THRESHOLD) p.y = -WRAP_THRESHOLD;
       }
