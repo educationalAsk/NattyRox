@@ -195,16 +195,19 @@ function Spaceship({ bounds }: { bounds: { width: number, height: number } }) {
       const LEFT_BOUNDARY_OFFSET = 92;
       // User requested right boundary to be reduced by 46px
       const RIGHT_BOUNDARY_REDUCTION = 46;
+      // User requested top boundary to be extended by 92px
+      const TOP_BOUNDARY_OFFSET = 92;
 
       const rightLimit = bounds.width + WRAP_THRESHOLD - RIGHT_BOUNDARY_REDUCTION;
       const leftLimit = -(WRAP_THRESHOLD + LEFT_BOUNDARY_OFFSET);
+      const topLimit = -(WRAP_THRESHOLD + TOP_BOUNDARY_OFFSET);
 
       if (bounds.width > 0) {
         if (p.x < leftLimit) p.x = rightLimit;
         if (p.x > rightLimit) p.x = leftLimit;
         
-        if (p.y < -WRAP_THRESHOLD) p.y = bounds.height + WRAP_THRESHOLD;
-        if (p.y > bounds.height + WRAP_THRESHOLD) p.y = -WRAP_THRESHOLD;
+        if (p.y < topLimit) p.y = bounds.height + WRAP_THRESHOLD;
+        if (p.y > bounds.height + WRAP_THRESHOLD) p.y = topLimit;
       }
 
       // Sync visual state
